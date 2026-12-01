@@ -13,6 +13,8 @@ use Twtgroup\Headliner\Structure\PageHtmlFetcher;
 use Twtgroup\Headliner\Structure\Simulation;
 use Twtgroup\Headliner\Tests\Unit\Structure\Fixtures\RecordingRequestHandler;
 use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Context\VisibilityAspect;
@@ -84,6 +86,24 @@ final class PageHtmlFetcherTest extends TestCase
         self::assertSame('GET', $handler->received->getMethod());
         self::assertSame('https://example.com/about', (string) $handler->received->getUri());
         self::assertTrue($handler->received->getAttribute(InspectRequest::ATTRIBUTE));
+    }
+
+    #[Test]
+    public function theSubRequestIsTheGlobalFrontendRequestWhileTheFrontendRuns(): void
+    {
+        $GLOBALS['TYPO3_REQUEST'] = (new ServerRequest())->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+        $seen = null;
+        $handler = $this->handler(static function (ServerRequestInterface $request) use (&$seen): ResponseInterface {
+            // what middlewares before prepare-tsfe-rendering (and the core code they call) see
+            $seen = $GLOBALS['TYPO3_REQUEST'];
+
+            return new Response();
+        });
+
+        (new PageHtmlFetcher($handler))->fetch(new Uri('https://example.com/'));
+
+        self::assertSame($handler->receivedRequest(), $seen);
+        self::assertTrue(ApplicationType::fromRequest($seen)->isFrontend());
     }
 
     #[Test]

@@ -9,6 +9,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Twtgroup\Headliner\Middleware\InspectRequest;
 use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\RequestHandler;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Page\PageRenderer;
@@ -67,10 +68,15 @@ final readonly class PageHtmlFetcher
                 ->withQueryParams([])
                 ->withUri($uri)
                 ->withMethod('GET')
+                ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
                 ->withAttribute(InspectRequest::ATTRIBUTE, true)
                 ->withAttribute(InspectRequest::TIME_ATTRIBUTE, $simulation?->time)
                 ->withAttribute(InspectRequest::GROUPS_ATTRIBUTE, $simulation?->groups)
                 ->withAttribute(InspectRequest::WORKSPACE_ATTRIBUTE, $simulation?->workspace);
+            // A frontend request sets the global request only late in its middleware stack. Everything before that
+            // (a middleware that initializes a FAL storage, for example) would see the backend request of the page
+            // module and take the backend path, with no BE_USER there. The finally block puts the original back.
+            $GLOBALS['TYPO3_REQUEST'] = $request;
             $response = $this->requestHandler->handle($request);
 
             return $response->getStatusCode() === 200 ? (string) $response->getBody() : null;
