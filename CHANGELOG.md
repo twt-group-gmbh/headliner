@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.0.2] - 2026-12-01
 
 ### Fixed
 - Frontend middlewares that run before `prepare-tsfe-rendering` (for example one that initializes a FAL storage) saw the
