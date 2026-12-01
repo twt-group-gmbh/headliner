@@ -9,7 +9,6 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Twtgroup\Headliner\Middleware\InspectRequest;
 use TYPO3\CMS\Core\Context\Context;
-use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\RequestHandler;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Page\PageRenderer;
@@ -27,6 +26,13 @@ final readonly class PageHtmlFetcher
 {
     /** The aspects of the shared Context the frontend resets */
     private const RESTORED_CONTEXT_ASPECTS = ['date', 'visibility', 'backend.user', 'frontend.user', 'workspace', 'language'];
+
+    /**
+     * Value of the request attribute "applicationType" for the frontend (a bit mask of the core). The core only offers it
+     * as SystemEnvironmentBuilder::REQUESTTYPE_FE, which is @internal, and ApplicationType has no way to set it.
+     * ApplicationType::fromRequest() reads it, and a unit test checks that it still means "frontend".
+     */
+    private const APPLICATION_TYPE_FRONTEND = 1;
 
     public function __construct(
         #[Autowire(service: RequestHandler::class)]
@@ -68,7 +74,7 @@ final readonly class PageHtmlFetcher
                 ->withQueryParams([])
                 ->withUri($uri)
                 ->withMethod('GET')
-                ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+                ->withAttribute('applicationType', self::APPLICATION_TYPE_FRONTEND)
                 ->withAttribute(InspectRequest::ATTRIBUTE, true)
                 ->withAttribute(InspectRequest::TIME_ATTRIBUTE, $simulation?->time)
                 ->withAttribute(InspectRequest::GROUPS_ATTRIBUTE, $simulation?->groups)
