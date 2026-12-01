@@ -13,8 +13,6 @@ use Twtgroup\Headliner\Structure\PageHtmlFetcher;
 use Twtgroup\Headliner\Structure\Simulation;
 use Twtgroup\Headliner\Tests\Unit\Structure\Fixtures\RecordingRequestHandler;
 use TYPO3\CMS\Core\Context\Context;
-use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
-use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Context\VisibilityAspect;
@@ -89,21 +87,23 @@ final class PageHtmlFetcherTest extends TestCase
     }
 
     #[Test]
-    public function theSubRequestIsTheGlobalFrontendRequestWhileTheFrontendRuns(): void
+    public function thereIsNoGlobalRequestWhenTheFrontendStarts(): void
     {
-        $GLOBALS['TYPO3_REQUEST'] = (new ServerRequest())->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
-        $seen = null;
-        $handler = $this->handler(static function (ServerRequestInterface $request) use (&$seen): ResponseInterface {
-            // what middlewares before prepare-tsfe-rendering (and the core code they call) see
-            $seen = $GLOBALS['TYPO3_REQUEST'];
+        $originalRequest = new ServerRequest();
+        $GLOBALS['TYPO3_REQUEST'] = $originalRequest;
+        $present = null;
+        $handler = $this->handler(static function () use (&$present): ResponseInterface {
+            // a frontend request sets the global request only late in its middleware stack; what runs before must not
+            // find the backend request of the page module
+            $present = array_key_exists('TYPO3_REQUEST', $GLOBALS);
 
             return new Response();
         });
 
         (new PageHtmlFetcher($handler))->fetch(new Uri('https://example.com/'));
 
-        self::assertSame($handler->receivedRequest(), $seen);
-        self::assertTrue(ApplicationType::fromRequest($seen)->isFrontend());
+        self::assertFalse($present);
+        self::assertSame($originalRequest, $GLOBALS['TYPO3_REQUEST']);
     }
 
     #[Test]

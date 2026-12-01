@@ -27,13 +27,6 @@ final readonly class PageHtmlFetcher
     /** The aspects of the shared Context the frontend resets */
     private const RESTORED_CONTEXT_ASPECTS = ['date', 'visibility', 'backend.user', 'frontend.user', 'workspace', 'language'];
 
-    /**
-     * Value of the request attribute "applicationType" for the frontend (a bit mask of the core). The core only offers it
-     * as SystemEnvironmentBuilder::REQUESTTYPE_FE, which is @internal, and ApplicationType has no way to set it.
-     * ApplicationType::fromRequest() reads it, and a unit test checks that it still means "frontend".
-     */
-    private const APPLICATION_TYPE_FRONTEND = 1;
-
     public function __construct(
         #[Autowire(service: RequestHandler::class)]
         private RequestHandlerInterface $requestHandler,
@@ -74,15 +67,14 @@ final readonly class PageHtmlFetcher
                 ->withQueryParams([])
                 ->withUri($uri)
                 ->withMethod('GET')
-                ->withAttribute('applicationType', self::APPLICATION_TYPE_FRONTEND)
                 ->withAttribute(InspectRequest::ATTRIBUTE, true)
                 ->withAttribute(InspectRequest::TIME_ATTRIBUTE, $simulation?->time)
                 ->withAttribute(InspectRequest::GROUPS_ATTRIBUTE, $simulation?->groups)
                 ->withAttribute(InspectRequest::WORKSPACE_ATTRIBUTE, $simulation?->workspace);
-            // A frontend request sets the global request only late in its middleware stack. Everything before that
-            // (a middleware that initializes a FAL storage, for example) would see the backend request of the page
-            // module and take the backend path, with no BE_USER there. The finally block puts the original back.
-            $GLOBALS['TYPO3_REQUEST'] = $request;
+            // A frontend request sets the global request only at the end of its middleware stack. Until then core code
+            // that looks at it must not find the backend request of the page module (it would take the backend path,
+            // without a backend user). The finally block puts the original back.
+            unset($GLOBALS['TYPO3_REQUEST']);
             $response = $this->requestHandler->handle($request);
 
             return $response->getStatusCode() === 200 ? (string) $response->getBody() : null;
