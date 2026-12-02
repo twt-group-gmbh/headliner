@@ -58,8 +58,9 @@ final class HeadlineViewHelperTest extends FunctionalTestCase
     #[Test]
     public function theHeaderPartialStillRendersTheHeadingWithoutARecord(): void
     {
-        // no `{record}` in the template (a content element without lib.contentElement): the heading, but no mark
-        self::assertSame('<h3>Hi</h3>', $this->renderHeaderPartial(null));
+        // no `{record}` in the template (a content element without lib.contentElement): the heading, no edit mark, and
+        // the page module is told it comes from a template
+        self::assertSame('<h3 data-headliner-source="template">Hi</h3>', $this->renderHeaderPartial(null));
     }
 
     /**
@@ -168,8 +169,9 @@ final class HeadlineViewHelperTest extends FunctionalTestCase
         $html = $this->renderWithRecords(true, self::element(), self::row('cards', 7, ['title' => 'No tag here']));
 
         // never the header of the content element for a card
-        self::assertStringContainsString('<h2>Card</h2>', $html);
+        self::assertStringContainsString('<h2 data-headliner-source="template">Card</h2>', $html);
         self::assertStringNotContainsString('cards:7', $html);
+        self::assertStringNotContainsString('data-headliner-edit="tt_content:12:header_tag" data-headliner-element="12">Card', $html);
     }
 
     #[Test]
@@ -337,7 +339,7 @@ final class HeadlineViewHelperTest extends FunctionalTestCase
         $html = $this->renderAuto(['level' => 'h4']);
 
         // which of the two is meant is not known: the default tag, no mark
-        self::assertStringContainsString('<h2>Two</h2>', $html);
+        self::assertStringContainsString('<h2 data-headliner-source="template">Two</h2>', $html);
         self::assertStringNotContainsString('tx_headlinertestcards_card:6', $html);
     }
 

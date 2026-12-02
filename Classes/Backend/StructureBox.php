@@ -175,7 +175,7 @@ final readonly class StructureBox
             $isElementTarget = $target !== null && $target['table'] === 'tt_content';
             $isSubheader = $isElementTarget && $target['field'] === HeaderTag::SUBHEADER_FIELD;
             // A heading without an editable tag that is rendered in a content element, for example from its RTE text
-            $fromText = $target === null && ($headingElement !== null || $textTarget !== null);
+            $fromText = $target === null && !$heading->fromTemplate && ($headingElement !== null || $textTarget !== null);
             // The content element: the record of the mark, or the one the heading says it is rendered in (the record
             // of a collection, a card of a Content Block, is not the element)
             $elementUid = $isElementTarget ? $target['uid'] : $this->getTranslatedUid($headingElement, $languageId);

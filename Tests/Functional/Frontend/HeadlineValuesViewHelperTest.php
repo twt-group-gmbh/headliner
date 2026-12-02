@@ -70,7 +70,18 @@ final class HeadlineValuesViewHelperTest extends FunctionalTestCase
 
         self::assertStringContainsString('<h4 class="ce-headline-layout-2" data-headliner-edit="tt_content:12:header_tag" data-headliner-element="12">Marked</h4>', $html);
         // the variable data has a content element, and still nothing is taken from it
-        self::assertStringContainsString('<h5 class="ce-headline-layout-2" data-headliner-element="12">Unmarked</h5>', $html);
+        self::assertStringContainsString('<h5 class="ce-headline-layout-2" data-headliner-source="template" data-headliner-element="12">Unmarked</h5>', $html);
+        self::assertSame(1, substr_count($html, 'data-headliner-edit'));
+    }
+
+    #[Test]
+    public function aHeadingWithoutAnEditIsToldToBeFromATemplateForThePageModule(): void
+    {
+        $html = $this->render(true);
+
+        // not written in a rich text, although nothing can change its tag: the page module must not label it RTE
+        self::assertStringContainsString('data-headliner-source="template"', $html);
+        self::assertStringNotContainsString('data-headliner-source="template" data-headliner-edit', $html);
         self::assertSame(1, substr_count($html, 'data-headliner-edit'));
     }
 

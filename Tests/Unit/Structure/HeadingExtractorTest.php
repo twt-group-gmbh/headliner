@@ -273,4 +273,15 @@ final class HeadingExtractorTest extends TestCase
 
         self::assertNull((new HeadingExtractor())->extract($html)[0]->record);
     }
+
+    #[Test]
+    public function readsTheMarkOfAHeadingOfATemplateWithoutAnEditableTag(): void
+    {
+        $html = '<body><h3 data-headliner-source="template" data-headliner-element="82">Card</h3><h3>Text</h3></body>';
+
+        $headings = (new HeadingExtractor())->extract($html);
+
+        self::assertTrue($headings[0]->fromTemplate);
+        self::assertFalse($headings[1]->fromTemplate);
+    }
 }

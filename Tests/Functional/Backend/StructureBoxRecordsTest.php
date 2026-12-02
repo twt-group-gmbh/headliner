@@ -240,4 +240,25 @@ final class StructureBoxRecordsTest extends AbstractFrontendTestCase
         self::assertStringContainsString('data-headliner-group="21"', $row);
         self::assertStringContainsString('data-headliner-rte="' . self::TABLE . ':1:text:0"', $row);
     }
+
+    /**
+     * A heading of a template (a card of a Content Block without a tag field) names its element, but is no heading of a
+     * rich text: it gets neither the RTE badge nor a select.
+     */
+    #[Test]
+    public function aHeadingOfATemplateWithoutAnEditableTagIsNotLabelledAsRichText(): void
+    {
+        $this->setUpBackendUser(1);
+        $html = '<html><body><main>'
+            . '<h2 data-headliner-edit="tt_content:21:header_tag" data-headliner-element="21">Intro</h2>'
+            . '<h3 data-headliner-source="template" data-headliner-element="21">Template card</h3>'
+            . '<h3 data-headliner-element="21">Text heading</h3>'
+            . '</main></body></html>';
+
+        $box = $this->structureBox($html)->render($this->backendRequest(), 8, [0], '');
+
+        self::assertDoesNotMatchRegularExpression('#RTE#', $this->row($box, 'Template card'));
+        // without the mark the heading is taken for one from the text of the element, as before
+        self::assertMatchesRegularExpression('#<span class="badge badge-secondary">\s*RTE\s*</span>#', $this->row($box, 'Text heading'));
+    }
 }

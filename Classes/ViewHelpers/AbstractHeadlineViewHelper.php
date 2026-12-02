@@ -86,6 +86,10 @@ abstract class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
         if ($this->isInspectRequest()) {
             if ($edit) {
                 $this->tag->addAttribute('data-headliner-edit', $edit);
+            } else {
+                // a heading of a template whose tag cannot be edited (a card without a tag field) is no heading of a rich
+                // text: the page module must not call it so
+                $this->tag->addAttribute('data-headliner-source', 'template');
             }
             // a heading names its element itself: a Content Block has no frame with an id around its element
             if ($element !== null) {

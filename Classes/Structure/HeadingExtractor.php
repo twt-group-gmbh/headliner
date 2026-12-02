@@ -46,7 +46,8 @@ final class HeadingExtractor
                 $node->getAttribute('data-headliner-edit') ?: null,
                 $this->findContentElement($node),
                 $contentRoots !== [] && !$this->isInside($node, $contentRoots),
-                $this->findRecord($node)
+                $this->findRecord($node),
+                $node->getAttribute('data-headliner-source') === 'template'
             );
         }
 

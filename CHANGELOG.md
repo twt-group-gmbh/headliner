@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+- A heading rendered by `headliner:headline` whose tag cannot be edited (a card of a Content Block without a tag field)
+  was shown with the "RTE" badge in the page module, as if it was written in a rich text. The ViewHelper now marks such a
+  heading (`data-headliner-source="template"`, only for the page module) and the box leaves the badge off.
+
 ## [1.0.2] - 2026-12-01
 
 ### Fixed

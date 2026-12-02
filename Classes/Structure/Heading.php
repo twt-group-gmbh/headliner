@@ -13,6 +13,8 @@ namespace Twtgroup\Headliner\Structure;
  * It is shown, but not checked.
  * $record says the record a heading in a rich text is written in ("table:uid"), if the heading itself names it: a card of
  * a Content Block.
+ * $fromTemplate says the heading was rendered by a headliner ViewHelper, not written in a rich text, although its tag
+ * cannot be edited (data-headliner-source).
  */
 final readonly class Heading
 {
@@ -23,6 +25,7 @@ final readonly class Heading
         public ?int $element = null,
         public bool $outside = false,
         public ?string $record = null,
+        public bool $fromTemplate = false,
     ) {}
 
     /**
