@@ -284,4 +284,15 @@ final class HeadingExtractorTest extends TestCase
         self::assertTrue($headings[0]->fromTemplate);
         self::assertFalse($headings[1]->fromTemplate);
     }
+
+    #[Test]
+    public function readsTheTableOfTheRecordAHeadingOfATemplateIsRenderedFor(): void
+    {
+        $html = '<body><h3 data-headliner-source="template" data-headliner-table="tx_cards_card">Card</h3><h3>Text</h3></body>';
+
+        $headings = (new HeadingExtractor())->extract($html);
+
+        self::assertSame('tx_cards_card', $headings[0]->sourceTable);
+        self::assertNull($headings[1]->sourceTable);
+    }
 }

@@ -258,7 +258,29 @@ final class StructureBoxRecordsTest extends AbstractFrontendTestCase
         $box = $this->structureBox($html)->render($this->backendRequest(), 8, [0], '');
 
         self::assertDoesNotMatchRegularExpression('#RTE#', $this->row($box, 'Template card'));
+        self::assertDoesNotMatchRegularExpression('#Test card#', $this->row($box, 'Template card'));
         // without the mark the heading is taken for one from the text of the element, as before
         self::assertMatchesRegularExpression('#<span class="badge badge-secondary">\s*RTE\s*</span>#', $this->row($box, 'Text heading'));
+    }
+
+    /**
+     * A heading of a template for a record of a collection says which table it is rendered for: the badge names the
+     * table, as for a heading with an editable tag. The name comes from the page, so only a table with a TCA counts.
+     */
+    #[Test]
+    public function aHeadingOfATemplateForACardNamesTheTableInItsBadge(): void
+    {
+        $this->setUpBackendUser(1);
+        $html = '<html><body><main>'
+            . '<h2 data-headliner-edit="tt_content:21:header_tag" data-headliner-element="21">Intro</h2>'
+            . '<h3 data-headliner-source="template" data-headliner-table="' . self::TABLE . '" data-headliner-element="21">Template card</h3>'
+            . '<h3 data-headliner-source="template" data-headliner-table="not_a_table" data-headliner-element="21">Made up</h3>'
+            . '</main></body></html>';
+
+        $box = $this->structureBox($html)->render($this->backendRequest(), 8, [0], '');
+
+        self::assertMatchesRegularExpression('#<span class="badge badge-secondary">\s*Test card\s*</span>#', $this->row($box, 'Template card'));
+        self::assertDoesNotMatchRegularExpression('#RTE#', $this->row($box, 'Template card'));
+        self::assertStringNotContainsString('not_a_table', $box);
     }
 }

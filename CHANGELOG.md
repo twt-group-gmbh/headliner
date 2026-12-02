@@ -8,7 +8,9 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 - A heading rendered by `headliner:headline` whose tag cannot be edited (a card of a Content Block without a tag field)
   was shown with the "RTE" badge in the page module, as if it was written in a rich text. The ViewHelper now marks such a
-  heading (`data-headliner-source="template"`, only for the page module) and the box leaves the badge off.
+  heading (`data-headliner-source="template"`, only for the page module) and the box leaves the badge off. For a record of
+  another table (a card) it also names the table (`data-headliner-table`), so the box shows the table badge ("Card") as for
+  a heading with an editable tag; only a table with a TCA is believed.
 
 ## [1.0.2] - 2026-12-01
 

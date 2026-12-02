@@ -223,7 +223,13 @@ final readonly class StructureBox
                     array_filter($issues, static fn(Issue $issue): bool => $issue->index === $index)
                 )),
                 'edit' => $target !== null ? $target['table'] . ':' . $target['uid'] . ':' . $target['field'] : null,
-                'childLabel' => $target !== null && !$isElementTarget ? $this->tableTitle($target['table']) : '',
+                'childLabel' => $target !== null && !$isElementTarget
+                    ? $this->tableTitle($target['table'])
+                    // a heading of a template for a record of a collection says the table; the name comes from the page, so
+                    // only a table that has a TCA is believed
+                    : ($target === null && $heading->fromTemplate && $heading->sourceTable !== null && $this->tcaSchemaFactory->has($heading->sourceTable)
+                        ? $this->tableTitle($heading->sourceTable)
+                        : ''),
                 'group' => $elementUid,
                 'groupPosition' => '',
                 'groupHue' => 0,

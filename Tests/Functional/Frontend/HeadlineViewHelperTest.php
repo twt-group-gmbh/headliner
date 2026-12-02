@@ -169,7 +169,7 @@ final class HeadlineViewHelperTest extends FunctionalTestCase
         $html = $this->renderWithRecords(true, self::element(), self::row('cards', 7, ['title' => 'No tag here']));
 
         // never the header of the content element for a card
-        self::assertStringContainsString('<h2 data-headliner-source="template">Card</h2>', $html);
+        self::assertStringContainsString('<h2 data-headliner-source="template" data-headliner-table="cards">Card</h2>', $html);
         self::assertStringNotContainsString('cards:7', $html);
         self::assertStringNotContainsString('data-headliner-edit="tt_content:12:header_tag" data-headliner-element="12">Card', $html);
     }
@@ -339,7 +339,7 @@ final class HeadlineViewHelperTest extends FunctionalTestCase
         $html = $this->renderAuto(['level' => 'h4']);
 
         // which of the two is meant is not known: the default tag, no mark
-        self::assertStringContainsString('<h2 data-headliner-source="template">Two</h2>', $html);
+        self::assertStringContainsString('<h2 data-headliner-source="template" data-headliner-table="tx_headlinertestcards_card">Two</h2>', $html);
         self::assertStringNotContainsString('tx_headlinertestcards_card:6', $html);
     }
 

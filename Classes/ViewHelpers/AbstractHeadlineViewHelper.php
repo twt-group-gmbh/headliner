@@ -74,8 +74,10 @@ abstract class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
      * @param string|null $edit Where the tag is edited, "table:uid:field"; only rendered for the page module
      * @param int|null $element The content element the heading is rendered in; only rendered for the page module
      * @param string|null $content The text of the heading; the content of the tag if there is none
+     * @param string|null $table The table of the record the heading is rendered for, if it is not the content element; only
+     *                           rendered for the page module, where the tag cannot be edited
      */
-    protected function output(string $tagName, mixed $layout, ?string $edit, ?int $element, ?string $content = null): string
+    protected function output(string $tagName, mixed $layout, ?string $edit, ?int $element, ?string $content = null, ?string $table = null): string
     {
         $this->tag->setTagName($tagName);
         $classes = array_filter([
@@ -90,6 +92,9 @@ abstract class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
                 // a heading of a template whose tag cannot be edited (a card without a tag field) is no heading of a rich
                 // text: the page module must not call it so
                 $this->tag->addAttribute('data-headliner-source', 'template');
+                if ($table !== null) {
+                    $this->tag->addAttribute('data-headliner-table', $table);
+                }
             }
             // a heading names its element itself: a Content Block has no frame with an id around its element
             if ($element !== null) {
@@ -141,7 +146,7 @@ abstract class AbstractHeadlineViewHelper extends AbstractTagBasedViewHelper
             }
         }
 
-        return $this->output($tag, $layout, EditMark::forRecord($record, $tagField), EditMark::elementUid($data) ?? EditMark::elementUid($record), $content);
+        return $this->output($tag, $layout, EditMark::forRecord($record, $tagField), EditMark::elementUid($data) ?? EditMark::elementUid($record), $content, $record->getMainType() !== 'tt_content' ? $record->getMainType() : null);
     }
 
     /**
