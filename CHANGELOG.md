@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+- The box stayed on "Checking the page…" and the request for the structure was never sent when the page module was
+  opened by switching pages in the backend on a slow connection. The backend loads its module scripts with `async`, so
+  `headlines.js` (cached) could run before the page module was parsed and found no placeholder to read the url from.
+  The script now waits for the placeholder (as soon as it is parsed, not for the end of the page) before it reads the
+  url from it.
+
 ## [1.0.3] - 2026-12-02
 
 ### Fixed

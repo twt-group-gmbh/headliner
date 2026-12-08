@@ -78,6 +78,65 @@ describe('loading the box', () => {
     expect(document.querySelector('.headliner__loading-badge')).not.toBeNull();
   });
 
+  it('waits for the placeholder if the script runs before the page module is parsed', async () => {
+    // module scripts are async: with cached modules and a slow HTML response the script can run before the body is
+    // there, and then there is no placeholder to read the url from
+    Object.defineProperty(document, 'readyState', { configurable: true, get: () => 'loading' });
+    try {
+      document.body.innerHTML = '';
+      await load(answer(box({ body: '<p id="served"></p>' })));
+      await settle();
+      expect(m.get).not.toHaveBeenCalled();
+
+      document.body.innerHTML = `<div id="module">${box()}</div>`;
+      Object.defineProperty(document, 'readyState', { configurable: true, get: () => 'interactive' });
+      document.dispatchEvent(new Event('DOMContentLoaded'));
+      await settle();
+
+      expect(m.get).toHaveBeenCalledTimes(1);
+      expect(m.get).toHaveBeenCalledWith('/route', expect.anything());
+      expect(document.querySelector('#served')).not.toBeNull();
+    } finally {
+      delete document.readyState;
+    }
+  });
+
+  it('loads as soon as the placeholder is parsed, without waiting for the rest of the page', async () => {
+    Object.defineProperty(document, 'readyState', { configurable: true, get: () => 'loading' });
+    try {
+      document.body.innerHTML = '';
+      await load(answer(box({ body: '<p id="served"></p>' })));
+      await settle();
+      expect(m.get).not.toHaveBeenCalled();
+
+      // the parser reaches the placeholder; the document is still loading
+      document.body.insertAdjacentHTML('beforeend', `<div id="module">${box()}</div>`);
+      await settle();
+      expect(m.get).toHaveBeenCalledTimes(1);
+
+      // and the end of the document does not load it a second time
+      document.dispatchEvent(new Event('DOMContentLoaded'));
+      await settle();
+      expect(m.get).toHaveBeenCalledTimes(1);
+    } finally {
+      delete document.readyState;
+    }
+  });
+
+  it('gives up without a request if the page has no placeholder at all', async () => {
+    Object.defineProperty(document, 'readyState', { configurable: true, get: () => 'loading' });
+    try {
+      document.body.innerHTML = '';
+      await load(answer(box()));
+      document.dispatchEvent(new Event('DOMContentLoaded'));
+      await settle();
+
+      expect(m.get).not.toHaveBeenCalled();
+    } finally {
+      delete document.readyState;
+    }
+  });
+
   it('keeps the box closed that the user closed while it was loading', async () => {
     await mount({ placeholder: box({ open: false }), served: box({ open: true }) });
 
@@ -147,6 +206,32 @@ describe('loading the box again after a change in the page module', () => {
     await settle();
 
     expect(m.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('loads again with the url of the placeholder, as the box of the server has no url', async () => {
+    // the template of the loaded box (Headlines.html) has neither the url nor the error text
+    const served = '<details class="headliner" open data-headliner-rte-url="/rte"><summary>Heading structure</summary></details>';
+    await mount({ served });
+    expect(document.querySelector('.headliner').dataset.headlinerUrl).toBeUndefined();
+
+    document.dispatchEvent(new Event('typo3:datahandler:process'));
+    await vi.advanceTimersByTimeAsync(200);
+    await settle();
+
+    expect(m.get).toHaveBeenCalledTimes(2);
+    expect(m.get).toHaveBeenLastCalledWith('/route', expect.anything());
+  });
+
+  it('shows the error text of the placeholder if a later load fails', async () => {
+    const served = '<details class="headliner" open data-headliner-rte-url="/rte"><summary>Heading structure</summary><div class="card-body"></div></details>';
+    await mount({ served });
+
+    m.get.mockRejectedValue(new Error('down'));
+    document.dispatchEvent(new Event('typo3:datahandler:process'));
+    await vi.advanceTimersByTimeAsync(200);
+    await settle();
+
+    expect(document.querySelector('.alert-warning').textContent).toBe('Could not load');
   });
 
   it('loads once more after a load that a change arrived during', async () => {

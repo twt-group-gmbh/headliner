@@ -7,7 +7,7 @@ const SELECTOR = 'details.headliner';
 
 // Remember in the settings of the backend user whether the box is collapsed. The PHP side reads it, so the box
 // is rendered closed right away.
-let wasOpen = document.querySelector(SELECTOR)?.open ?? true;
+let wasOpen = true;
 document.addEventListener('toggle', (event) => {
   const box = event.target;
   // The browser also fires "toggle" for the state the box was rendered with; only a real change is saved.
@@ -49,8 +49,10 @@ document.addEventListener('mouseover', (event) => {
 
 // The page module only holds a placeholder: the page is checked here, afterwards, so the rendering of the frontend
 // does not delay the page module. This also happens while the box is collapsed, so its summary shows the problems.
-const url = document.querySelector(SELECTOR)?.dataset.headlinerUrl;
-const errorText = document.querySelector(SELECTOR)?.dataset.headlinerError ?? '';
+// The url and the error text are only on the placeholder; the box of the server, which replaces it, has neither. So
+// they are read once, when the document is parsed, and kept for every later load.
+let url;
+let errorText = '';
 
 // Gets the box from the server and puts it in the place of the current one. Keeps what the user did meanwhile: an
 // open or closed box.
@@ -90,7 +92,40 @@ async function load() {
   }
 }
 
-load();
+// The TYPO3 backend loads its module scripts with `async`: with cached modules and a slow HTML response (page switch
+// on a slow connection) this script can run while the page module is still being parsed, before the placeholder is
+// there. So the first load waits for the placeholder, and only for it: it starts as soon as the parser has created it,
+// not at the end of the document. The end of the document is the last chance, for a page without a placeholder.
+function whenPlaceholder(callback) {
+  if (document.querySelector(SELECTOR) || document.readyState !== 'loading') {
+    callback();
+    return;
+  }
+
+  let done = false;
+  const run = () => {
+    if (!done) {
+      done = true;
+      observer.disconnect();
+      callback();
+    }
+  };
+  const observer = new MutationObserver(() => {
+    if (document.querySelector(SELECTOR)) {
+      run();
+    }
+  });
+  observer.observe(document, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', run, { once: true });
+}
+
+whenPlaceholder(() => {
+  const placeholder = document.querySelector(SELECTOR);
+  url = placeholder?.dataset.headlinerUrl;
+  errorText = placeholder?.dataset.headlinerError ?? '';
+  wasOpen = placeholder?.open ?? true;
+  load();
+});
 
 // The page module changes content without loading the page again: hiding or showing an element, moving or
 // dragging it. The structure changes with it, so the box is loaded again. Several changes in a row (or a change
