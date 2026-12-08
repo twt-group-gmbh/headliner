@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.0.4] - 2026-12-08
 
 ### Fixed
 - The box stayed on "Checking the page…" and the request for the structure was never sent when the page module was
